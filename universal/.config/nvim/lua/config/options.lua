@@ -5,6 +5,11 @@
 
 vim.opt.swapfile = false
 vim.opt.clipboard = "unnamedplus"
+-- Over SSH, a remote X display (DISPLAY=:0) makes xsel win autodetection,
+-- trapping yanks on the remote. Route via tmux/OSC 52 to the local terminal.
+if vim.env.SSH_TTY then
+  vim.g.clipboard = vim.env.TMUX and "tmux" or "osc52"
+end
 vim.opt.autoindent = false
 vim.opt.smartindent = false
 vim.opt.winborder = "rounded"

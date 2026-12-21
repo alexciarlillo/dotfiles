@@ -34,7 +34,7 @@ znap source zsh-users/zsh-syntax-highlighting
 
 # python (interactive shell init)
 if [[ -d "$HOME/.pyenv" ]]; then
-    eval "$(pyenv init - zsh)"
+    eval "$(pyenv init - --no-rehash zsh)"
 fi
 
 # generic aliases
@@ -69,6 +69,3 @@ znap eval starship 'starship init zsh'
 # Custom completions and Docker CLI completions are loaded near the top,
 # before znap/oh-my-zsh runs compinit.
 
-
-# Added by declawd
-export PATH="$HOME/.local/bin:$PATH"

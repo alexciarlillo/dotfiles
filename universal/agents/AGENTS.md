@@ -20,7 +20,7 @@ avoid. If something here contradicts the skill, the skill wins.
 
 The skills that write these docs are its siblings:
 `~/.agents/skills/{research,plan,handoff,pickup}/SKILL.md`. Project-specific doc skills (e.g.
-`voice-server-docs`) override the defaults within their scope.
+`voice-server-docs`, `tier-chat`) override the defaults within their scope.
 
 ## Local to this directory
 

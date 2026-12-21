@@ -1,6 +1,6 @@
 ---
 name: agent-docs
-description: Shared conventions for the work-management workspace under ~/agents/ (research → plan → handoff → pickup, plus reviews, artifacts, prompts, and durable reference material) — where each kind lives, the metadata block, the YAML frontmatter schema review docs use instead, status vocabulary, filenames, linking, and the archive lifecycle. Read before creating or updating any research, plan, handoff, or review doc, saving a one-off script/diagram or reusable prompt, or creating, updating, or looking up reference docs, including adhoc ones written without invoking those skills. Defer to a project-specific doc skill (e.g. voice-server-docs) when one scopes the area you're working in.
+description: Shared conventions for the work-management workspace under ~/agents/ (research → plan → handoff → pickup, plus reviews, artifacts, prompts, and durable reference material) — where each kind lives, the metadata block, the YAML frontmatter schema review docs use instead, status vocabulary, filenames, linking, and the archive lifecycle. Read before creating or updating any research, plan, handoff, or review doc, saving a one-off script/diagram or reusable prompt, or creating, updating, or looking up reference docs, including adhoc ones written without invoking those skills. Defer to a project-specific doc skill (e.g. voice-server-docs, tier-chat) when one scopes the area you're working in.
 ---
 
 # Agent work-management docs — shared conventions
@@ -45,6 +45,9 @@ $AGENT_WORK_DIR/                 (= ~/agents)
 - Dirs are **flat and shared across every project** — filter by ticket key or topic slug, don't nest
   per-project. `reference/` is the one exception: it nests one directory per topic.
 - `mkdir -p` the target dir before writing — only `handoffs/` is guaranteed to exist today.
+- **There is no project-level handoff.** State that spans several PRs (an epic's roll-up, current
+  focus, cross-cutting gotchas) lives in the plan's roll-up and `Execution notes`. `/pickup <plan>`
+  or `/pickup <epic-key>` resumes from there.
 - `archives/` **mirrors the active dirs**
   (`archives/{research,plans,handoffs,reviews,artifacts,reference}/`). Completed work is *moved*
   here, not deleted — see Lifecycle. (Some loose non-markdown artifacts predate `artifacts/` and
@@ -154,14 +157,26 @@ exported data, and scripts or utilities someone would run again (repro scripts, 
 you to use). No metadata block and no status — these aren't docs. The test is **"would I share or
 rerun this?"** — if not, it doesn't belong here.
 
+- **One subdir per ticket or topic: `artifacts/<KEY-or-topic>/`** — lowercase ticket key
+  (`grps-3940/`) when the work has one, otherwise the motivating doc's slug. Never save a loose file
+  at the top level. A topic dir archives as a unit, and its path says what it belongs to.
 - Descriptive `kebab-case` filename with its real extension; keep scripts executable.
-- **Always link an artifact from the doc that motivated it** (usually a handoff) by path, and have
-  the artifact itself say in a header comment what it's for and how to run it. An unreferenced
-  artifact is indistinguishable from junk.
-- Archive alongside the work that produced it → `archives/artifacts/`.
+- **Always link an artifact from the doc that motivated it** (usually a handoff) by path, in the same
+  change that creates it, and have the artifact itself say in a header comment what it's for and how
+  to run it. An unreferenced artifact is indistinguishable from junk.
+- **Paste-ready files are deliverables, not intermediates.** A file the user applies by hand, like a
+  full Grafana dashboard JSON Model, belongs here: `artifacts/` syncs to the Mac, where it gets copied.
+  Keep only the current version and overwrite it on regeneration. Don't keep one copy per iteration.
+- Archive alongside the work that produced it → `archives/artifacts/<topic>/`, and update the links
+  in every active doc that still points at it (see Linking).
+- `scripts/artifacts-lint.py` (in this skill) reports unreferenced artifacts, loose top-level files,
+  and broken local links in the active docs. Run it after saving or moving artifacts:
+  `python3 -I ~/.agents/skills/agent-docs/scripts/artifacts-lint.py`. A Claude Code Stop hook runs it
+  in `--hook` mode, which flags artifacts changed in the last two hours that nothing links to.
 - **Not for publishing intermediates.** Files that only exist to build or check something published
-  elsewhere (Confluence/Google Docs bodies, payload or model JSON, API receipts, readbacks, CLI logs,
-  generated output trees) go in a `mktemp -d` scratch dir and are deleted once the publish is
+  elsewhere (Confluence/Google Docs bodies, PR and ticket bodies, ticket-creation scripts and their
+  key maps, payload or model JSON, API receipts, readbacks, CLI logs, generated output trees) go in a
+  `mktemp -d` scratch dir and are deleted once the publish is
   verified. The destination's own history is the record. If you need a number or ID later (page ID,
   revision), write it into the doc, not a receipt file. Build output (`bin/`, `obj/`) never belongs
   here either.
@@ -215,6 +230,11 @@ If a skill scoped to the area you're working in dictates where its docs go and w
 **follow it instead of these defaults** — e.g. Roblox Voice.Server work uses the `voice-server-docs`
 skill, which layers issue-key filenames and an `origin/master` verification banner on top of this.
 
+A project skill may also change how the suite behaves in its scope, not just where docs go. For
+example, `tier-chat` tracks a project with no handoffs and makes `pickup` run a status sweep when
+its reference status is stale. When resuming, planning or handing off in such an area, load that
+skill before following the suite's default steps.
+
 ## Metadata block
 
 Research, plans, and handoffs lead with an H1 title, then a metadata block directly under it.
@@ -264,14 +284,20 @@ whether *we* have reviewed the current head, which moves independently of `statu
 
 ## Filenames
 
-- **research & plans:** descriptive `kebab-case.md`, no ticket prefix (not branch-bound yet) —
+- **research:** descriptive `kebab-case.md`, no ticket prefix (not branch-bound yet) —
   e.g. `announcement-audit-log.md`, `sdp-parse-optimization.md`.
+- **plans:** descriptive `kebab-case.md` until a JIRA **epic** is attached, then prefix the epic
+  key to both the filename and the H1 — `<EPIC>-<topic>.md` with `# <EPIC>: <Title>` (e.g.
+  `GRPS-3940-forum-mentions-end-to-end.md`). Record the epic in `**Ticket:**`. The epic often
+  doesn't exist when the plan is written. When one is attached later, rename the plan then.
+  Update every backlink (handoff `**Plan:**` fields, research forward links) in the same change.
+  Use the epic only, never a story key. A plan with no epic keeps the plain slug.
 - **handoffs:** issue-key prefix when tied to one — `<KEY>-<topic>-handoff.md`
   (e.g. `GRPS-2790-audit-log-handoff.md`); otherwise descriptive `kebab-case-handoff.md`.
 - **reviews:** `<KEY-or-PR>-<topic>-review.md` — e.g. `CLI-212684-teardown-review.md`,
   `pr-4821-review.md`.
-- **artifacts:** descriptive `kebab-case` + the real extension (`repro-uaf-asan.sh`,
-  `teardown-sequence.excalidraw`) — no `-artifact` suffix.
+- **artifacts:** `<key-or-topic>/` subdir, then descriptive `kebab-case` + the real extension
+  (`grps-3940/repro-uaf-asan.sh`, `teardown/teardown-sequence.excalidraw`) — no `-artifact` suffix.
 - **prompts:** descriptive `kebab-case.md` — no `-prompt` suffix.
 - **reference:** topic directories are always `kebab-case`. Inside a topic, the owning skill sets the
   naming convention; Title Case with spaces is allowed, since Obsidian uses filenames as link
@@ -296,8 +322,8 @@ destinations, or Obsidian-only wikilinks for workspace cross-references. For exa
 Any link that crosses a topic's boundary — to another topic, or to research, plans, handoffs, or
 anything else under `$AGENT_WORK_DIR` — still follows the relative-Markdown-link rule above.
 
-When moving a document during archival, update its relative links and any known backlinks to reflect
-the new directory depth, then verify that every changed local-link destination exists. Metadata fields
+When moving or renaming a document (archival, or a plan gaining its epic prefix), update its
+relative links and any known backlinks to reflect the new path, then verify that every changed local-link destination exists. Metadata fields
 such as `**Plan:**`, `**Research:**`, and `**Artifacts:**` follow the same rule when they are clickable
 links.
 
@@ -307,6 +333,10 @@ the spec through `**Tech spec:**`; the public spec must never link to, name, or 
 for design, requirements, decisions, and open questions. Keep the plan as the private execution
 bridge and status roll-up (handoffs, branches, tickets, PRs, and state), and make substantive
 content changes in Confluence first.
+
+PR titles, descriptions, and commit messages are public too. Never reference a plan's internal
+work-item labels (`WI-3`, `PR-A`, "work item 2") in them — reviewers can't see the plan. Relate
+work through JIRA keys and PR URLs instead.
 
 ## Lifecycle — graduate, don't accumulate
 
@@ -323,8 +353,9 @@ Mark the terminal `**Status:**` first, then move:
 - **review** `delivered` (feedback posted) or `abandoned` → move to `archives/reviews/`. The other
   person's PR merging is *not* the trigger — our part ends when the feedback is out. Exception:
   machine-maintained docs archive on the PR closing instead (see above).
-- **artifact** → move to `archives/artifacts/` when the work that produced it archives. An artifact
-  with no doc referencing it anymore is a candidate to archive; flag it, don't delete it.
+- **artifact** → move its topic dir to `archives/artifacts/` when the work that produced it archives,
+  and repoint any active doc that still links to it. An artifact with no doc referencing it anymore
+  is a candidate to archive; flag it, don't delete it.
 - **prompt** → never auto-archived; the user retires one when it's no longer useful.
 - **reference** → never archived by the cleanup sweep or by any skill. A topic is retired only when
   the user asks: move it to `archives/reference/<topic>/` and remove its index entry.
@@ -341,9 +372,11 @@ since whether a plan is done depends on its handoffs:
    **and** the ticket, if any, is closed (`atlassian`). Both hold → `merged` → `archives/handoffs/`.
 2. **Plans** — no remaining live handoff references → `complete` → `archives/plans/`.
 3. **Reviews** — feedback posted → `delivered` → `archives/reviews/`.
-4. **Artifacts** — grep the active docs for each artifact's path; unreferenced ones are candidates.
-   Iteration output (see `artifacts/` above) is a deletion candidate even when referenced, since only
-   finished work links to it; list it separately so the user can delete rather than archive it.
+4. **Artifacts** — run `scripts/artifacts-lint.py`. Unreferenced topic dirs are candidates, and
+   loose top-level files get moved into a topic dir, with their links updated. Iteration output and
+   publishing intermediates (see `artifacts/` above) are deletion candidates even when referenced,
+   since only finished work links to them. List them separately so the user can delete them rather
+   than archive them, and remove the links that pointed at them. Fix any broken links it reports.
 5. **Research** — never auto-move; the user relocates it.
 6. **Prompts and reference** — leave alone; neither is ever swept. Only the user retires them.
 

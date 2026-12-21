@@ -8,7 +8,7 @@ argument-hint: 'What will the next session be used for?'
 
 Read `../agent-docs/SKILL.md` first — it defines the workspace dirs, metadata block, filenames,
 and lifecycle shared across the `research → plan → handoff → pickup` suite. **Defer to any
-project-specific doc skill** (e.g. `voice-server-docs`) that scopes the area you're working in — it
+project-specific doc skill** (e.g. `voice-server-docs`, `tier-chat`) that scopes the area you're working in — it
 may dictate where handoffs go and what they must contain; follow it instead of these defaults.
 
 A handoff is scoped to **exactly one shippable unit of work — a single PR** (which may or may not be
@@ -62,10 +62,16 @@ path or URL. Redact secrets (API keys, passwords, PII).
 ## Artifacts
 
 Don't inline a long repro script, helper utility, or diagram into the handoff, and don't leave it
-loose in the repo. Save it to `$AGENT_WORK_DIR/artifacts/` (descriptive `kebab-case` + real
-extension, executable if it's a script, with a header comment saying what it's for and how to run
-it), then **link it from the handoff by path**. That link is what keeps it from becoming junk — an
-artifact nothing references can't be told apart from leftovers.
+loose in the repo. Save it to `$AGENT_WORK_DIR/artifacts/<key-or-topic>/` (the lowercase ticket
+key, e.g. `grps-3940/`. Descriptive `kebab-case` + real extension, executable if it's a script, with
+a header comment saying what it's for and how to run it), then **link it from the handoff by path**
+in the same change. That link is what keeps it from becoming junk — an artifact nothing references
+can't be told apart from leftovers.
+
+PR bodies, ticket text, readbacks, test logs, and before/after captures are **not** artifacts. Draft
+them in a `mktemp -d` scratch dir, pass them straight to the tool (`gh pr create --body-file`), and
+record the result in the handoff ("PR description updated 2026-12-09"). The PR, ticket, or page
+history is the record. Paste-ready dashboard JSON the user applies by hand *is* an artifact.
 
 ## Keep the plan in sync
 

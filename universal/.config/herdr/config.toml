@@ -1,0 +1,20 @@
+onboarding = false
+
+[keys]
+prefix = "ctrl+space"
+new_tab = "prefix+t"
+previous_workspace = "ctrl+k"
+next_workspace = "ctrl+j"
+split_horizontal = "prefix+s"
+split_vertical = "prefix+v"
+focus_pane_left = "ctrl+shift+h"
+focus_pane_right = "ctrl+shift+l"
+focus_pane_up = "ctrl+shift+k"
+focus_pane_down = "ctrl+shift+j"
+
+[session]
+resume_agents_on_restore = false
+
+[ui]
+tab_bar_right = [{type = "hostname"}, {type = "datetime", format = "%Y-%m-%d %H:%M:%S"}]
+tab_bar_right_separator = " · "

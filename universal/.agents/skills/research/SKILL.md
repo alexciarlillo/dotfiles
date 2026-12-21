@@ -8,7 +8,7 @@ argument-hint: 'What should I research?'
 
 Read `../agent-docs/SKILL.md` first — it defines the workspace dirs, metadata block, filenames,
 and lifecycle shared across the `research → plan → handoff → pickup` suite. **Defer to any
-project-specific doc skill** (e.g. `voice-server-docs`) that applies to the area you're researching.
+project-specific doc skill** (e.g. `voice-server-docs`, `tier-chat`) that applies to the area you're researching.
 
 The argument is the research question. Research is exploratory: it captures work we *might* do — not
 tied to a branch or ticket, and it may never be prioritized (that's fine — it ends `dropped`).

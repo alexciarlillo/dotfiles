@@ -35,8 +35,15 @@ cargo_init() {
   # Nothing to install if the list has no non-blank lines. This also avoids
   # invoking `cargo install` with zero args (which errors under `set -e`).
   grep -qE '[^[:space:]]' "$pkgs_file" 2>/dev/null || return 0
+  # A stale toolchain makes newer crate releases refuse to build.
+  if command -v rustup &>/dev/null; then
+    rustup update stable || echo "cargo_init: rustup update failed" >&2
+  fi
   # Feed crates on stdin: macOS (BSD) xargs has no GNU `-a/--arg-file` flag.
-  grep -vE '^[[:space:]]*$' "$pkgs_file" | xargs cargo install
+  # One bad crate must not abort the rest of bootstrap under `set -e`.
+  if ! grep -vE '^[[:space:]]*$' "$pkgs_file" | xargs cargo install --locked; then
+    echo "cargo_init: some crates failed to install; continuing" >&2
+  fi
 }
 
 hammerspoon_spoons() {
