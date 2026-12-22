@@ -5,9 +5,10 @@
 
 vim.opt.swapfile = false
 vim.opt.clipboard = "unnamedplus"
--- Over SSH, a remote X display (DISPLAY=:0) makes xsel win autodetection,
--- trapping yanks on the remote. Route via tmux/OSC 52 to the local terminal.
-if vim.env.SSH_TTY then
+-- Remote shells (SSH, or a Rex host, which sets no SSH_TTY) can't reach the
+-- local clipboard natively; route yanks via tmux/OSC 52 to the terminal.
+local rex_remote = vim.env.REX_BLOCK and vim.fn.has("mac") == 0
+if vim.env.SSH_TTY or rex_remote then
   vim.g.clipboard = vim.env.TMUX and "tmux" or "osc52"
 end
 vim.opt.autoindent = false
